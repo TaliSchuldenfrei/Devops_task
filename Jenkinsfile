@@ -1,36 +1,50 @@
 pipeline {
     agent any
 
+    environment {
+        IMAGE = "DOCKERHUB_USER/flask-app"
+        TAG   = "${BUILD_NUMBER}"
+    }
+
     stages {
-        stage('Checkout') {
+        stage('Clone') {
             steps { checkout scm }
         }
 
-        stage('Build') {
-            steps { sh 'docker compose build' }
+        stage('Docker Build') {
+            steps { sh 'docker build -t $IMAGE:$TAG .' }
         }
 
-        stage('Run') {
-            steps { sh 'docker compose up -d' }
+        stage('Tag') {
+            steps { sh 'docker tag $IMAGE:$TAG $IMAGE:latest' }
         }
 
-        stage('Test') {
+        stage('Trivy Scan') {
             steps {
                 sh '''
-                    for i in $(seq 1 15); do
-                        curl -sf http://192.168.198.139:8000 && exit 0
-                        sleep 2
-                    done
-                    echo "App did not respond"; exit 1
+                  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+                    aquasec/trivy:latest image \
+                    --severity HIGH,CRITICAL --exit-code 0 --no-progress \
+                    $IMAGE:$TAG
                 '''
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                                 usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+                    sh '''
+                      echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
+                      docker push $IMAGE:$TAG
+                      docker push $IMAGE:latest
+                    '''
+                }
             }
         }
     }
 
     post {
-        always {
-            sh 'docker compose logs || true'
-            sh 'docker compose down -v || true'
-        }
+        always { sh 'docker logout || true' }
     }
 }

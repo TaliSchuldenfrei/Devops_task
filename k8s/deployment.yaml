@@ -14,19 +14,7 @@ spec:
     spec:
       containers:
         - name: flask-app
-          image: flask-app:1.0
-          imagePullPolicy: IfNotPresent
+          image: DOCKERHUB_USER/flask-app:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8000
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: flask-app
-spec:
-  type: ClusterIP
-  selector:
-    app: flask-app
-  ports:
-    - port: 80
-      targetPort: 8000
