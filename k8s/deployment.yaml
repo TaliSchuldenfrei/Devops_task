@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: flask-app
-          image: talischuldenfrei/flask-app:latest
+          image: talischuldenfrei/hello-world:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8000

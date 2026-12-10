@@ -3,8 +3,8 @@ pipeline {
     options { skipDefaultCheckout() }
 
     environment {
-        IMAGE = "talischuldenfrei/flask-app"
-        TAG   = "${BUILD_NUMBER}"
+        IMAGE = "talischuldenfrei/hello-world"
+        TAG   = "v${BUILD_NUMBER}"
     }
 
     stages {
