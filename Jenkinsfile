@@ -43,6 +43,23 @@ pipeline {
                 }
             }
         }
+
+	stage('Update Dev Environment') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'github-creds',
+                                 usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+                    sh '''
+                      git config user.name "jenkins"
+                      git config user.email "jenkins@users.noreply.github.com"
+                      git checkout -B main
+                      sed -i "s/^  tag: .*/  tag: \\"$TAG\\"/" environments/dev/values.yaml
+                      git add environments/dev/values.yaml
+                      git commit -m "Update dev image to $TAG" || echo "No changes"
+                      git push https://$GH_USER:$GH_TOKEN@github.com/TaliSchuldenfrei/Devops_task.git HEAD:main
+                    '''
+                }
+            }
+        }
     }
 
     post {
