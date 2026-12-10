@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: flask-app
-          image: DOCKERHUB_USER/flask-app:latest
+          image: talischuldenfrei/flask-app:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8000

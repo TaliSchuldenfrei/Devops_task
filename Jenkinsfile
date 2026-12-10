@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        IMAGE = "DOCKERHUB_USER/flask-app"
+        IMAGE = "talischuldenfrei/flask-app"
         TAG   = "${BUILD_NUMBER}"
     }
 
