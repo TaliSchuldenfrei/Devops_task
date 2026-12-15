@@ -1,5 +1,5 @@
 replicaCount: 4
 image:
-  tag: "v2"
+  tag: "v5"
 service:
   nodePort: 30093
