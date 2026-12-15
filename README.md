@@ -17,7 +17,7 @@ A complete DevOps pipeline that builds, scans, packages and deploys a containeri
 
 ## Project overview
 
-The application is a simple Python Flask web app that returns **Hello World!**, served by Gunicorn on port 8000.
+The application is a Python Flask web app served by Gunicorn on port 8000. It shows a styled **Hello World App** card with a name field and a "Say hello" button. After a name is entered, the card flips and greets the user with **Hello {name}!**. The page also shows which Kubernetes pod served the request, so you can see the replicas of each environment at work.
 
 ### Pipeline flow
 
@@ -56,7 +56,9 @@ flowchart LR
 .
 ├── app/
 │   ├── app.py                  # Flask application
-│   └── requirements.txt        # flask, gunicorn
+│   ├── requirements.txt        # flask, gunicorn
+│   └── templates/
+│       └── index.html          # Page design (HTML and CSS)
 ├── Dockerfile                  # Image build (python:3.10-alpine + gunicorn)
 ├── Jenkinsfile                 # CI pipeline
 ├── k8s/
@@ -221,15 +223,17 @@ All environments use the same Helm chart (`helm/hello-world`). Each `environment
 
 | Environment | Namespace | Replicas | Image tag | NodePort | Updated by |
 |---|---|---|---|---|---|
-| dev   | `dev`   | 1 | `v5` (latest build) | 30091 | Jenkins, automatically after each build |
-| stage | `stage` | 2 | `v3` | 30092 | Manual commit |
-| prod  | `prod`  | 3 | `v2` | 30093 | Manual commit |
+| dev   | `dev`   | 2 | `v7` (latest build) | 30091 | Jenkins, automatically after each build |
+| stage | `stage` | 3 | `v6` | 30092 | Manual commit |
+| prod  | `prod`  | 4 | `v5` | 30093 | Manual commit |
 
-**Promoting a version** (for example `v5` to stage):
+dev and stage run the new design (`v6` and `v7` are the same image), while prod still runs the previous design (`v5`).
+
+**Promoting a version** (for example `v7` to stage):
 ```bash
 git pull
-sed -i 's/tag: .*/tag: "v5"/' environments/stage/values.yaml
-git commit -am "Promote v5 to stage"
+sed -i 's/tag: .*/tag: "v7"/' environments/stage/values.yaml
+git commit -am "Promote v7 to stage"
 git push
 ```
 Argo CD detects the change and updates only the stage environment. The same is done for prod after stage is verified. Every promotion is a Git commit, so it is traceable and can be reverted with `git revert`.
@@ -251,7 +255,15 @@ Argo CD detects the change and updates only the stage environment. The same is d
 ![Argo CD tree](docs/images/argocd-tree.png)
 
 ### Application in the browser
-![Hello World](docs/images/app-browser.png)
+![Hello World App](docs/images/app-browser.png)
+
+### Greeting after entering a name
+![Hello name](docs/images/app-greeting.png)
+
+### Design mockup
+The page design was created with Claude Design and Canva, based on a brand book, and then implemented in `app/templates/index.html`.
+
+![Design mockup](docs/images/design-mockup.png)
 
 ---
 
@@ -270,8 +282,11 @@ Argo CD detects the change and updates only the stage environment. The same is d
 | Resources remain after deleting an Application | `kubectl delete application` removes only the Argo CD definition | Delete from the UI with Foreground propagation, or delete the resources manually |
 | `kubectl scale` change disappears after a few seconds | Argo CD Self Heal restores the state defined in Git | Change `replicaCount` in Git instead |
 | `ImagePullBackOff` | The image tag in values.yaml does not exist in Docker Hub | Check the tag in Docker Hub and fix values.yaml |
-| Pods stay `Terminating` for 30s and end with `Error` | The Flask development server ignores SIGTERM | Since `v5` the image runs Gunicorn, which shuts down gracefully. Promote `v5` or later to stage and prod to get the fix there |
+| Pods stay `Terminating` for 30s and end with `Error` | The Flask development server ignores SIGTERM | Since `v5` the image runs Gunicorn, which shuts down gracefully |
 | `Kubernetes cluster unreachable` (Helm) | Helm cannot find the k3s kubeconfig | Copy `/etc/rancher/k3s/k3s.yaml` to `~/.kube/config` |
+| `TemplateNotFound: index.html` | Flask looks for HTML pages only in a `templates/` folder next to `app.py` | Keep the page at `app/templates/index.html` |
+| Folder names with spaces (`app / templates /`) after renaming on GitHub | Spaces were typed around `/` in the GitHub file name field | `git mv "app / templates /index.html" app/templates/index.html` |
+| A build does not create a new image tag | The old Jenkins job (`Devops_task`) was run | Use the `devops_task_final` job |
 
 ---
 
